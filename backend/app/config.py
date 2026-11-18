@@ -17,6 +17,7 @@ class Settings(BaseModel):
     port: int = Field(default=8000, ge=1024, le=65535)
     data_dir: str = Field(default="var", description="Project-relative beneath private var/; never serve statically.")
     model_dir: str = Field(default="var/models/microsoft-trocr", description="Approved snapshot, never fetched on startup.")
+    model_backend: Literal["trocr", "paddle_cpu"] = "trocr"
     device: Literal["cpu", "cuda", "mps", "auto"] = "cpu"
     dtype: Literal["float32"] = "float32"
     local_only: Literal[True] = True

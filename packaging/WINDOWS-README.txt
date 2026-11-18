@@ -1,12 +1,11 @@
-NAYEN v1 Studio (ICR Studios) - unsigned Windows x64 manual-review prototype
+NAYEN v1 Studio (ICR Studios) - unsigned Windows x64 offline OCR preview
 
 NAYEN v1 is the ICR Studios engine family: Indra (perception) and Laya
 (decisions). This package contains the Studio operator workspace and its
-local review backend. It is a prototype for human review workflows: no OCR
-weights are bundled, nothing downloads them at startup, and the Rust engine
-is not loaded in this build. OCR jobs report honest failure evidence
-(model_unavailable) until you provision approved weights yourself - they
-never invent text.
+local review backend, ONNX Runtime CPU and the Apache-2.0 PP-OCRv6 Tiny
+recognizer. It reads English handwriting and digits from template field
+crops. Startup and OCR work offline. Verify the results in Studio before
+using them. Model attribution and license are under _internal/models/paddle-ocr.
 
 Extract the entire ZIP first. Keep ICR-Studio.exe, _internal, RUN-STUDIO.cmd
 and bundle-manifest.json together. Do not run inside the ZIP or copy only
@@ -37,7 +36,7 @@ The workspace must be on a fixed local NTFS volume, outside the extracted
 application directory. Symlinks, reparse points and hard-linked workspace
 files are rejected, and private Windows DACLs (your account + SYSTEM only)
 are applied. Do not delete the private workspace to upgrade.
-This is a portable review prototype, not an installer or production OCR.
+This is a portable OCR preview. Review extracted values before using them.
 
 Brand icon: packaging/nayen-mark.svg in the repository; conversion steps to
 nayen.ico are documented in that file's header (the .ico is not committed).

@@ -79,7 +79,7 @@ function EngineStrip({health, results}: {health: Record<string,unknown>|null; re
         : <code className="none">{runtimeReady?'none yet — queue local OCR to record adapter/model provenance':'none — runtime not ready; jobs fail honestly, never invent text'}</code>}
     </div>
     <p className="caption">Profile “{profile}” previews the NAYEN v1 adapter seam (Indra perception → Laya decision).
-      The local backend currently routes through the handwriting adapter; stages it does not report stay “—”.
+      The local backend uses its configured handwriting adapter; stages it does not report stay “—”.
       Readiness mirrors backend status ({statusLabel(inferenceStatus)}). Timings shown are real attempt seconds from stored provenance, not estimates.</p>
   </div>
 }
@@ -293,22 +293,22 @@ type SettingsData={revision:number;values:Record<string,unknown>;sources:Record<
 type SchemaData={schema:{properties:Record<string,{type?:string;enum?:unknown[];description?:string;minimum?:number;maximum?:number}>};runtime_keys:string[];help:unknown}
 function ModelCatalog({health, models}: {health: Record<string,unknown>|null; models: ModelReport|null}) {
   const inference = String(health?.inference ?? 'checking')
-  const primary = models?.items.find(item => item.model_id === 'microsoft/trocr-base-handwritten')
-  const candidates = (models?.items ?? []).filter(item => item.model_id !== 'microsoft/trocr-base-handwritten')
+  const [primary, ...candidates] = models?.items ?? []
+  const paddle = primary?.model_id === 'PaddlePaddle/PP-OCRv6_tiny_rec_onnx'
   return <section className="model-catalog" aria-labelledby="catalog-title">
     <div className="section-heading"><div><span className="eyebrow">NAYEN v1 ENGINE / ADAPTER REGISTRY</span><h2 id="catalog-title">Adapters, not promises.</h2></div><span className="badge">OFFLINE ONLY</span></div>
     <p>NAYEN v1 splits the pipeline into <strong>Indra</strong> (perception: orient → detect → crop → recognize)
       and <strong>Laya</strong> (decision: fields, cross-checks, anomalies) behind one pluggable adapter seam.
       Implementation status is separate from artifact availability. This registry does not install, download, run or benchmark models.</p>
     <div className="model-grid">
-      <article className="model-card implemented"><span className="model-index">PROFILE / HANDWRITING</span><h3>TrOCR adapter</h3>
-        <code>microsoft/trocr-base-handwritten</code><p>The only implemented local inference adapter, exposed through the NAYEN v1 seam as the <code>handwriting</code> profile. Approved local weights are required; missing weights fail explicitly and never invent text.</p>
+      <article className="model-card implemented"><span className="model-index">PROFILE / HANDWRITING</span><h3>{paddle ? 'PP-OCRv6 Tiny adapter' : primary ? 'TrOCR adapter' : 'Local handwriting adapter'}</h3>
+        {primary && <code>{primary.model_id}</code>}
+        <p>{paddle ? 'Offline Windows CPU recognition for English handwriting and digits in cropped form fields.' : 'Local handwriting recognition requires approved weights.'}</p>
         <span className="model-status">Readiness: {statusLabel(primary?.status ?? inference)}{primary?.revision ? ` · rev ${primary.revision.slice(0,8)}` : ''}</span></article>
       <article className="model-card engine"><span className="model-index">PROFILES / INDRA · SWEEP</span><h3>NAYEN Rust engine</h3>
         <code>nayen-core + nayen-wasm<br/>orient · det · script · rec · order</code>
         <p>Native Rust perception (Indra) and decision (Laya) stages with per-stage timings, script routing and full <code>PageResult</code> provenance. Studio reports runtime truth directly from backend readiness and job evidence.</p>
-        <span className="badge">{isRuntimeReady(inference) ? 'ENGINE READY' : 'ENGINE NOT READY'}</span>
-        <span className="model-status">Backend readiness: {statusLabel(inference)}</span></article>
+        <span className="model-status">Studio field readiness is reported by the local handwriting adapter.</span></article>
       <article className="model-card"><span className="model-index">REQUESTED CANDIDATES</span><h3>LightOnOCR 3 · Xiaomi OCR 0</h3>
         <code>lightonai/LightOnOCR-3-0.8B|1B|4B<br/>SeerRay-Lab/Xiaomi-OCR-0</code>
         <p>Upstream identities confirmed; no adapter is implemented and no inference endpoint is configured or guessed. This Studio blocks vLLM and remote fallback, so these candidates never change job routing.</p>

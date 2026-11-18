@@ -1,4 +1,8 @@
-# Build tools only; application dependencies remain in pyproject.toml / uv.lock.
+# Windows build tools and the frozen bundle's CPU inference runtime.
+onnxruntime==1.32.0
+numpy==2.4.4
+protobuf==7.36.2
+flatbuffers==25.9.23
 pyinstaller==6.22.3
 pyinstaller-hooks-contrib==2026.8
 altgraph==0.17.5

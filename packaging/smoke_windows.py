@@ -105,7 +105,10 @@ def main():
                     raise AssertionError("Executable startup timed out")
                 ready = request(base, "/readyz")
                 assert ready["api"] == "ready" and ready["human_review_available"]
-                assert ready["inference"] != "ready"
+                assert ready["inference"] == "artifact_present_not_loaded"
+                models = request(base, "/api/v1/models", token)["items"]
+                model_id = "PaddlePaddle/PP-OCRv6_tiny_rec_onnx"
+                assert models[0]["model_id"] == model_id
                 html = request(base, "/").decode()
                 assert "NAYEN v1 Studio" in html
                 assets = re.findall(r'(?:src|href)="(/assets/[^"]+)"', html)
@@ -121,7 +124,7 @@ def main():
                 if restart:
                     result = request(base, f"/api/v1/documents/{document_id}/results", token)
                     assert result["document_id"] == document_id and result["fields"]
-                    assert result["job_state"] == "failed"
+                    assert result["job_state"] in {"needs_review", "completed"}
                     request(base, f"/api/v1/documents/{document_id}", token, "DELETE", expected=204)
                     assert request(base, "/api/v1/documents", token)["items"] == []
                     continue
@@ -139,16 +142,17 @@ def main():
                 assert not uploaded["synthetic"]
                 request(base, f"/api/v1/documents/{uploaded['id']}", token, "DELETE", expected=204)
                 job = request(base, f"/api/v1/documents/{document_id}/jobs", token, "POST",
-                              {"idempotency_key": "windows-smoke-missing-model",
+                              {"idempotency_key": "windows-smoke-paddle-ocr",
                                "alignment_confirmed": True}, expected=202)
                 for _ in range(90):
                     status = request(base, f"/api/v1/jobs/{job['id']}", token)
                     if status["state"] in {"failed", "partial", "needs_review", "completed"}:
                         break
                     time.sleep(1)
-                assert status["state"] == "failed"
-                issues = {issue for field in status["fields"].values() for issue in field["issues"]}
-                assert "model_unavailable" in issues
+                assert status["state"] in {"needs_review", "completed"}, status["state"]
+                recognized = [field for field in status["fields"].values() if field["model_used"] == model_id]
+                assert any(field["raw_text"] for field in recognized), "Bundled OCR returned no text"
+                assert all(field["provenance"]["device"] == "cpu" for field in recognized)
             finally:
                 process.terminate()
                 try:
@@ -167,7 +171,7 @@ def main():
     for name, digest in manifest["files"].items():
         assert hashlib.sha256((executable.parent / name).read_bytes()).hexdigest() == digest
     print("Verified extracted Windows executable: health, offline Studio, auth, templates, "
-          "synthetic import, real PNG upload, missing-model subprocess, encrypted persistence/restart, "
+          "synthetic import, real PNG upload, PP-OCRv6 Tiny CPU inference, encrypted persistence/restart, "
           "deletion and private ACLs.")
 
 

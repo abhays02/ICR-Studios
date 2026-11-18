@@ -1,4 +1,4 @@
-name: Windows manual-review preview
+name: Windows offline OCR preview
 
 on:
   pull_request:
@@ -149,7 +149,7 @@ jobs:
         with:
           name: ${{ needs.build.outputs.artifact }}
           path: release-assets
-      - name: Publish tested preview, never a production/OCR release
+      - name: Publish smoke-tested OCR preview
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -165,6 +165,6 @@ jobs:
             if [[ "$RELEASE_TAG" == v* ]]; then tag_args=(--verify-tag); fi
             gh release create "$RELEASE_TAG" release-assets/*.zip release-assets/*.sha256 \
               "${tag_args[@]}" --prerelease --latest=false \
-              --title "Windows manual-review preview $RELEASE_TAG" \
-              --notes "Unsigned Windows x64 portable preview, not an installer or OCR release. Extract the entire ZIP and double-click RUN-STUDIO.cmd; keep _internal beside the executable. No administrator rights required. Read the bundled README.txt and docs/CONFIGURATION.md#windows-release-build for authentication and private-key backups. CI smoke-tested the extracted executable for startup, offline Studio, authentication, sample import, PNG upload, restart persistence and ACL isolation. Source: $RELEASE_SHA. Build evidence: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+              --title "Windows offline OCR preview $RELEASE_TAG" \
+              --notes "Unsigned Windows x64 portable preview with bundled PP-OCRv6 Tiny CPU field recognition. Extract the entire ZIP and double-click RUN-STUDIO.cmd. Read README.txt for authentication and key backups. CI exercises offline OCR on a synthetic sample, authentication, upload and restart persistence. Source: $RELEASE_SHA. Build evidence: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           fi

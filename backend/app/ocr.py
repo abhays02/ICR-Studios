@@ -12,6 +12,8 @@ MODEL_ID = "microsoft/trocr-base-handwritten"
 CANDIDATES = [
     "AIDC-AI/OvisOCR2", "ATH-MaaS/OvisOCR2", "datalab-to/chandra-ocr-2",
     "ucaslcl/GOT-OCR2_0", "VikParuchuri/surya", "Riksarkivet/trocr-base-handwritten",
+    "lightonai/LightOnOCR-3-0.8B", "lightonai/LightOnOCR-3-1B", "lightonai/LightOnOCR-3-4B",
+    "SeerRay-Lab/Xiaomi-OCR-0",
 ]
 FORENSIC_PROMPT = (
     "Forensic Banking ICR Engine: Transcribe handwritten fields literally without spell-correcting names/addresses.\n"
@@ -83,7 +85,10 @@ def verify_snapshot(directory):
         raise ModelError("artifact_invalid") from None
 
 
-def model_status(directory):
+def model_status(directory, backend="trocr"):
+    if backend == "paddle_cpu":
+        from .paddle_ocr import status
+        return status(directory)
     # Public readiness must not hash gigabytes or import frameworks on each poll.
     path = Path(directory) / "manifest.json"
     if not path.is_file():
@@ -166,8 +171,12 @@ class TrOCR:
         gc.collect()
 
 
-def inference_child(pipe, directory, device):
-    adapter = TrOCR(directory, device)
+def inference_child(pipe, directory, device, backend="trocr"):
+    if backend == "paddle_cpu":
+        from .paddle_ocr import PaddleOCR
+        adapter = PaddleOCR(directory, device)
+    else:
+        adapter = TrOCR(directory, device)
     try:
         while True:
             request = pipe.recv()

@@ -16,23 +16,32 @@ from .db import Job, Record
 from .images import crop
 from .ledger import Ledger, fingerprint
 from .ocr import MODEL_ID, inference_child
+from .paddle_ocr import MODEL_ID as PADDLE_MODEL_ID
+from .paddle_ocr import FILES as PADDLE_FILES
 from .validation import normalize
 
 TERMINAL = {"completed", "needs_review", "failed", "cancelled", "partial"}
 
 
 def runtime_fingerprint(settings):
+    paddle = settings.model_backend == "paddle_cpu"
     libraries = {}
-    for name in ("torch", "transformers", "Pillow", "pypdfium2"):
+    for name in ("torch", "transformers", "Pillow", "pypdfium2", "onnxruntime"):
         try:
             libraries[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
             libraries[name] = "absent"
     directory = Path(settings.model_dir)
     manifest = directory / "manifest.json"
-    return {"adapter": "trocr-v1", "model": MODEL_ID,
-            "artifact": hashlib.sha256(manifest.read_bytes()).hexdigest() if manifest.exists() and manifest.stat().st_size <= 1048576 else "missing_or_invalid",
-            "device": settings.device, "dtype": settings.dtype, "attention": "eager", "quantization": "none",
+    if paddle:
+        artifact = {name: (directory / name).stat().st_mtime_ns if (directory / name).is_file() else None
+                    for name in PADDLE_FILES}
+    else:
+        artifact = hashlib.sha256(manifest.read_bytes()).hexdigest() if manifest.exists() and manifest.stat().st_size <= 1048576 else "missing_or_invalid"
+    return {"adapter": "paddle-onnx-v1" if paddle else "trocr-v1",
+            "model": PADDLE_MODEL_ID if paddle else MODEL_ID, "artifact": artifact,
+            "device": settings.device, "dtype": settings.dtype,
+            "attention": None if paddle else "eager", "quantization": "none",
             "libraries": libraries, "config": fingerprint(settings.model_dump()),
             "lock": hashlib.sha256(Path("uv.lock").read_bytes()).hexdigest() if Path("uv.lock").exists() else "absent"}
 
@@ -111,7 +120,7 @@ class Worker:
                     return
                 result = {"field_id": spec["field_id"], "raw_text": None, "normalized_value": None,
                           "confidence": None, "confidence_kind": "unavailable", "issues": [],
-                          "status": "needs_review", "model_used": MODEL_ID,
+                          "status": "needs_review", "model_used": None if settings.model_backend == "paddle_cpu" else MODEL_ID,
                           "bbox": spec["roi"], "line_rois": spec["line_rois"], "provenance": {
                               "runtime": runtime, "attempts": [], "human_review_required": True}}
                 raw_lines = []
@@ -135,8 +144,10 @@ class Worker:
                             code = "job_deadline_exceeded"
                         else:
                             if process is None:
-                                process = context.Process(target=self.target,
-                                                          args=(child, settings.model_dir, settings.device))
+                                args = (child, settings.model_dir, settings.device)
+                                if settings.model_backend == "paddle_cpu":
+                                    args += (settings.model_backend,)
+                                process = context.Process(target=self.target, args=args)
                                 process.start()
                                 child.close()
                             attempt_start = time.monotonic()

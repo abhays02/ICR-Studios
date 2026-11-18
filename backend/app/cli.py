@@ -52,7 +52,7 @@ def main():
             report["cuda"] = torch.cuda.is_available()
             report["mps"] = hasattr(torch.backends, "mps") and torch.backends.mps.is_available()
         from .ocr import model_status
-        report["model"] = model_status(settings.model_dir)
+        report["model"] = model_status(settings.model_dir, settings.model_backend)
         print(json.dumps(report, indent=2))
     elif args.command == "config-reference":
         lines = ["# Generated configuration reference", "",

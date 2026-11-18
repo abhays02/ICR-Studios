@@ -254,7 +254,7 @@ def create_app(settings=None, keys=None, principals=None, worker_target=None, co
     def ready():
         with store.sessions() as session:
             session.execute(select(Record.id).limit(1))
-        return {"api": "ready", "inference": model_status(settings.model_dir)["status"],
+        return {"api": "ready", "inference": model_status(settings.model_dir, settings.model_backend)["status"],
                 "human_review_available": True, "worker": "enabled" if settings.worker_enabled else "disabled"}
 
     @app.get("/api/v1/openapi.json")
@@ -558,7 +558,7 @@ def create_app(settings=None, keys=None, principals=None, worker_target=None, co
 
     @app.get("/api/v1/models")
     def models(principal=Depends(auth)):
-        return {"local_only": True, "items": [model_status(settings.model_dir)] + [
+        return {"local_only": True, "items": [model_status(settings.model_dir, settings.model_backend)] + [
             {"model_id": name, "status": "unsupported_unverified", "inference_tested": False} for name in CANDIDATES],
             "providers": {"openrouter": "blocked_unsupported", "vllm": "blocked_unsupported"},
             "external_fallback": False}

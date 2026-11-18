@@ -134,7 +134,7 @@ the Windows-specific protection and runtime limits below.
 
 ### Download and run
 
-The **Windows manual-review preview** workflow builds on Windows x64 and uploads
+The **Windows offline OCR preview** workflow builds on Windows x64 and uploads
 only a smoke-tested ZIP plus its SHA-256 checksum. Preview artifacts expire after
 14 days; published release assets are separate. Successful default-branch pushes
 automatically publish a public **prerelease** tagged `windows-preview-<commit>`.
@@ -194,13 +194,16 @@ Do not remove that workspace to “upgrade,” copy it into release ZIPs or put 
 under a static server. Full storage protection, retention and export caveats
 in this guide still apply.
 
-The preview binds to loopback only and contains neither Torch/Transformers,
-approved weights nor the cloud gateway. Resource ceilings and process isolation
+The preview binds to loopback only and bundles ONNX Runtime CPU and PP-OCRv6 Tiny
+for English handwriting and digit recognition on template field crops. The build
+retrieves the pinned Apache-2.0 model and checks its hashes. Startup and OCR
+operate offline. The existing TrOCR adapter is available in the source backend.
+Resource ceilings and process isolation
 are platform-specific: Windows keeps upload/pixel checks and a killable
 20-second image-decoder deadline, but **does not have the POSIX decoder's hard
 memory/CPU limits**. Windows testing is not a production sandbox audit.
-Successful startup/manual review does not establish inference compatibility,
-handwriting accuracy or equal POSIX/Windows hardening.
+The ZIP smoke check exercises OCR on a synthetic fixture. Evaluate accuracy
+with representative handwriting before relying on OCR results.
 
 ### Rebuild on Windows
 
