@@ -7,7 +7,7 @@ decides. It runs on your machine or in this browser tab — no server, no upload
   <img src="docs/media/nayen-demo-poster.png" alt="Screen recording still: the NAYEN v1 demo reporting 23 detected lines with per-line confidence and Laya's validated fields, driver chip reading DRIVER: WASM." width="720" />
 </a>
 
-▶ [**Watch the 13-second recording**](docs/media/nayen-demo.mp4) — a real browser
+[**Watch the 13-second recording**](docs/media/nayen-demo.mp4) — a real browser
 session, recorded with `scripts/record_demo.mjs`. The engine reports itself live
 (`DRIVER: WASM`) before anything runs; if it were absent the page would say so
 instead of inventing output.
